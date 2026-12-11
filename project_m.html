@@ -940,4 +940,475 @@
       speak("ゼロ点リセットしました");
     });
 
-    document.getElementById("resetMaxBtn").addEventListener
+    document.getElementById("resetMaxBtn").addEventListener("click", () => {
+      sessionMax = 0;
+      const maxEl = document.getElementById("maxVal");
+      maxEl.textContent = "0";
+      maxEl.classList.remove("gold");
+    });
+
+    // ==========================================
+    // 4. リアルタイム数値・オーラ・波形更新
+    // ==========================================
+    const waveHistory = new Array(90).fill(0);
+    let bestWave = JSON.parse(localStorage.getItem("pm_best_wave") || "null") || new Array(90).fill(0);
+    let currentSessionWave = [];
+
+    function updatePressure(val) {
+      currentPressure = val;
+      document.getElementById("nowVal").textContent = val;
+
+      if (val > sessionMax) {
+        sessionMax = val;
+        const maxEl = document.getElementById("maxVal");
+        maxEl.textContent = sessionMax;
+        if (sessionMax >= 2000) maxEl.classList.add("gold");
+      }
+
+      // オーラリング更新（トレーニング中のみサイズ変化）
+      if (isCoaching) {
+        const target = MODES[currentModeKey].target;
+        const ratio = Math.min(1.25, val / target);
+        const size = 44 + ratio * 66;
+        const orb = document.getElementById("auraOrb");
+        orb.style.width = size + "px";
+        orb.style.height = size + "px";
+
+        if (val >= target * 0.85) {
+          orb.classList.add("in-zone");
+        } else {
+          orb.classList.remove("in-zone");
+        }
+      }
+    }
+
+    // 波形描画ループ
+    const waveCanvas = document.getElementById("waveCanvas");
+    const wCtx = waveCanvas.getContext("2d");
+
+    setInterval(() => {
+      waveHistory.push(currentPressure);
+      waveHistory.shift();
+
+      if (isCoaching) {
+        currentSessionWave.push(currentPressure);
+        drawWave();
+      }
+    }, 80);
+
+    function drawWave() {
+      const w = waveCanvas.width;
+      const h = waveCanvas.height;
+      wCtx.clearRect(0, 0, w, h);
+
+      const maxScale = 2500;
+      const targetY = h - (MODES[currentModeKey].target / maxScale) * (h - 14) - 7;
+
+      // 目標ライン
+      wCtx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+      wCtx.setLineDash([4, 4]);
+      wCtx.beginPath();
+      wCtx.moveTo(0, targetY);
+      wCtx.lineTo(w, targetY);
+      wCtx.stroke();
+
+      // 過去ベスト波形（ゴースト）
+      if (bestWave && bestWave.some(v => v > 0)) {
+        wCtx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+        wCtx.lineWidth = 2;
+        wCtx.beginPath();
+        bestWave.forEach((v, i) => {
+          const x = (i / (bestWave.length - 1)) * w;
+          const y = h - Math.min(1, v / maxScale) * (h - 14) - 7;
+          if (i === 0) wCtx.moveTo(x, y);
+          else wCtx.lineTo(x, y);
+        });
+        wCtx.stroke();
+      }
+
+      // 現在のリアルタイム波形
+      wCtx.setLineDash([]);
+      let waveColor = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
+      if (document.body.classList.contains("state-push")) {
+        waveColor = currentModeKey === "beauty" ? "#d9485b" : "#ef4444";
+      } else if (document.body.classList.contains("state-rest")) {
+        waveColor = "#10b981";
+      }
+
+      wCtx.strokeStyle = waveColor;
+      wCtx.lineWidth = 3;
+      wCtx.beginPath();
+      waveHistory.forEach((v, i) => {
+        const x = (i / (waveHistory.length - 1)) * w;
+        const y = h - Math.min(1, v / maxScale) * (h - 14) - 7;
+        if (i === 0) wCtx.moveTo(x, y);
+        else wCtx.lineTo(x, y);
+      });
+      wCtx.stroke();
+    }
+
+    // ==========================================
+    // 5. モード切替
+    // ==========================================
+    function applyBaseTheme() {
+      const m = MODES[currentModeKey];
+      document.body.classList.remove("theme-senior", "theme-beauty");
+      if (m.themeClass) document.body.classList.add(m.themeClass);
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentModeKey = btn.dataset.mode;
+        const m = MODES[currentModeKey];
+
+        applyBaseTheme();
+        document.getElementById("targetVal").textContent = m.target;
+        setCoachVisualState("idle");
+        document.getElementById("coachPhase").textContent = m.name + " 準備OK";
+        document.getElementById("coachMsg").textContent =
+          m.type === "keep"
+            ? `${m.holdSec}秒間、目標ライン付近をキープしましょう`
+            : `${m.holdSec}秒プレス × ${m.sets}セットを行います`;
+      });
+    });
+
+    // ==========================================
+    // 6. コーチングタイマー進行
+    // ==========================================
+    let isCoaching = false;
+    let coachInterval = null;
+
+    function setCoachVisualState(state) {
+      const box = document.getElementById("coachBox");
+      box.classList.remove("phase-ready", "phase-push", "phase-keep", "phase-rest");
+      document.body.classList.remove("state-push", "state-rest");
+
+      if (state === "ready") {
+        box.classList.add("phase-ready");
+      } else if (state === "push") {
+        box.classList.add("phase-push");
+        document.body.classList.add("state-push");
+      } else if (state === "keep") {
+        box.classList.add("phase-keep");
+        document.body.classList.add("state-push");
+      } else if (state === "rest") {
+        box.classList.add("phase-rest");
+        document.body.classList.add("state-rest");
+      }
+    }
+
+    document.getElementById("startCoachBtn").addEventListener("click", () => {
+      if (isCoaching) return;
+      isCoaching = true;
+      sessionMax = 0;
+      currentSessionWave = [];
+      document.getElementById("maxVal").textContent = "0";
+      document.getElementById("maxVal").classList.remove("gold");
+      document.getElementById("monitorTitle").textContent = "リアルタイム舌圧モニター";
+
+      // トレーニング中の1画面モードへ切り替え（波形カードもここで出現）
+      document.body.classList.add("coaching-active");
+      document.getElementById("startCoachBtn").style.display = "none";
+      document.getElementById("stopCoachBtn").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      const m = MODES[currentModeKey];
+      speak(m.startVoice);
+
+      let phase = "ready";
+      let timeLeft = 3;
+      let currentSet = 1;
+
+      setCoachVisualState("ready");
+      updateCoachUI("⏳ まもなく開始...", timeLeft, `セット 1 / ${m.sets}（力を抜いてスタンバイ）`);
+
+      coachInterval = setInterval(() => {
+        timeLeft--;
+
+        if (timeLeft > 0) {
+          if (phase === "hold" && timeLeft <= 3) speak(String(timeLeft));
+          updateCoachUI(
+            phase === "ready"
+              ? "⏳ まもなく開始..."
+              : phase === "hold"
+                ? (m.type === "keep" ? "✨ キープ中！" : "🔥 全力 PUSH！")
+                : "🌿 力を抜いて休憩",
+            timeLeft,
+            `セット ${currentSet} / ${m.sets}（現在MAX: ${sessionMax}）`
+          );
+          return;
+        }
+
+        if (phase === "ready") {
+          phase = "hold";
+          timeLeft = m.holdSec;
+          setCoachVisualState(m.type === "keep" ? "keep" : "push");
+          speak(m.type === "keep" ? "スタート！ふんわりキープしましょう" : "スタート！ぐっと押しましょう！");
+          updateCoachUI(m.type === "keep" ? "✨ キープ中！" : "🔥 全力 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+        } else if (phase === "hold") {
+          if (currentSet >= m.sets) {
+            finishCoaching();
+          } else {
+            phase = "rest";
+            timeLeft = m.restSec;
+            setCoachVisualState("rest");
+            speak("OK！力を抜いて休憩しましょう");
+            updateCoachUI("🌿 力を抜いて休憩", timeLeft, `次はセット ${currentSet + 1} / ${m.sets}`);
+          }
+        } else if (phase === "rest") {
+          currentSet++;
+          phase = "hold";
+          timeLeft = m.holdSec;
+          setCoachVisualState(m.type === "keep" ? "keep" : "push");
+          speak(`${currentSet}セット目、スタート！`);
+          updateCoachUI("🔥 全力 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+        }
+      }, 1000);
+    });
+
+    document.getElementById("stopCoachBtn").addEventListener("click", stopCoaching);
+
+    function exitCoachingLayout() {
+      isCoaching = false;
+      clearInterval(coachInterval);
+      document.body.classList.remove("coaching-active");
+      setCoachVisualState("idle");
+      document.getElementById("monitorTitle").textContent = "② センサー反応・位置確認";
+      document.getElementById("startCoachBtn").style.display = "block";
+      document.getElementById("stopCoachBtn").style.display = "none";
+    }
+
+    function stopCoaching() {
+      exitCoachingLayout();
+      updateCoachUI("停止しました", "--", "再度始める場合は開始ボタンを押してください");
+    }
+
+    function updateCoachUI(phaseText, timerText, msgText) {
+      document.getElementById("coachPhase").textContent = phaseText;
+      document.getElementById("coachTimer").textContent = timerText;
+      document.getElementById("coachMsg").textContent = msgText;
+    }
+
+    function finishCoaching() {
+      exitCoachingLayout();
+      updateCoachUI("🎉 完了！", "OK", "お疲れさまでした！");
+      speak("トレーニング完了です！お疲れさまでした！");
+
+      if (currentSessionWave.length > 5) {
+        const resampled = [];
+        for (let i = 0; i < 90; i++) {
+          const idx = Math.floor((i / 90) * currentSessionWave.length);
+          resampled.push(currentSessionWave[idx]);
+        }
+        const prevPeak = Math.max(...bestWave);
+        const currPeak = Math.max(...resampled);
+        if (currPeak >= prevPeak) {
+          bestWave = resampled;
+          localStorage.setItem("pm_best_wave", JSON.stringify(bestWave));
+        }
+      }
+
+      openFinishModal();
+    }
+
+    // ==========================================
+    // 7. 記録保存・モーダルキャンセル・推移グラフ
+    // ==========================================
+    let selectedMood = "😊 スッキリ";
+
+    document.querySelectorAll(".mood-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mood-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedMood = btn.dataset.mood;
+      });
+    });
+
+    function openFinishModal() {
+      document.getElementById("finishSummary").textContent =
+        `モード: ${MODES[currentModeKey].name} ／ 最高舌圧: ${sessionMax}`;
+      document.getElementById("finishModal").classList.add("show");
+    }
+
+    document.getElementById("manualSaveBtn").addEventListener("click", openFinishModal);
+
+    // キャンセルボタン（保存せずに閉じる）
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      document.getElementById("finishModal").classList.remove("show");
+    });
+
+    document.getElementById("saveResultBtn").addEventListener("click", () => {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      const today = new Date().toISOString().slice(0, 10);
+      records.push({
+        date: today,
+        max: sessionMax,
+        mode: MODES[currentModeKey].name,
+        mood: selectedMood
+      });
+      localStorage.setItem("pm_records", JSON.stringify(records));
+      document.getElementById("finishModal").classList.remove("show");
+      renderHistoryAndChart(7);
+      updateStreak();
+    });
+
+    function updateStreak() {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      const uniqueDays = [...new Set(records.map(r => r.date))].sort();
+      document.getElementById("streakBadge").textContent = `🔥 累計記録: ${uniqueDays.length}日`;
+    }
+
+    let chartInstance = null;
+
+    function renderHistoryAndChart(daysRange = 7) {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+
+      const listEl = document.getElementById("historyList");
+      if (records.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--subtext); font-size:0.85rem;">まだ記録がありません。</div>`;
+      } else {
+        listEl.innerHTML = records.slice().reverse().slice(0, 15).map(r => `
+          <div class="history-item">
+            <div>
+              <strong>${r.date}</strong> <span style="color:var(--subtext); font-size:0.78rem;">(${r.mode})</span><br>
+              <span style="font-size:0.78rem;">${r.mood || ""}</span>
+            </div>
+            <div style="font-size:1.15rem; font-weight:800; color:var(--accent);">${r.max}</div>
+          </div>
+        `).join("");
+      }
+
+      const byDate = {};
+      records.forEach(r => {
+        if (!byDate[r.date] || r.max > byDate[r.date]) byDate[r.date] = r.max;
+      });
+
+      const sortedDates = Object.keys(byDate).sort().slice(-daysRange);
+      const values = sortedDates.map(d => byDate[d]);
+
+      const ctx = document.getElementById("historyChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: sortedDates.map(d => d.slice(5)),
+          datasets: [{
+            label: "最高舌圧",
+            data: values,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.18)",
+            tension: 0.35,
+            fill: true,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll(".range-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderHistoryAndChart(parseInt(btn.dataset.range, 10));
+      });
+    });
+
+    document.getElementById("seedSampleBtn").addEventListener("click", () => {
+      const sample = [];
+      const baseScores = [820, 940, 1100, 1050, 1280, 1490, 1769];
+      const moods = ["😐 普通", "😊 スッキリ", "😊 スッキリ", "🥱 疲れ気味", "😊 スッキリ", "😊 スッキリ", "😊 スッキリ"];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        sample.push({
+          date: d.toISOString().slice(0, 10),
+          max: baseScores[6 - i],
+          mode: "中級・標準",
+          mood: moods[6 - i]
+        });
+      }
+      localStorage.setItem("pm_records", JSON.stringify(sample));
+      renderHistoryAndChart(7);
+      updateStreak();
+      alert("直近7日間のサンプル成長データを表示しました！");
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      if (records.length === 0) return alert("保存する記録がまだありません");
+      const csv = "日付,モード,最高舌圧,コンディション\n" +
+        records.map(r => `${r.date},${r.mode},${r.max},${r.mood}`).join("\n");
+      const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "project_m_history.csv";
+      a.click();
+    });
+
+    // ==========================================
+    // 8. リマインダー（iPhoneカレンダー用 .ics 生成）
+    // ==========================================
+    document.getElementById("downloadIcsBtn").addEventListener("click", () => {
+      const timeVal = document.getElementById("remindTime").value || "21:30";
+      const [hh, mm] = timeVal.split(":");
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//flounce Tokyo//Project M//JP",
+        "BEGIN:VEVENT",
+        `DTSTART:${y}${m}${d}T${hh}${mm}00`,
+        `DTEND:${y}${m}${d}T${hh}${mm}00`,
+        "RRULE:FREQ=DAILY",
+        "SUMMARY:Project M 舌圧トレーニング時間✨",
+        "DESCRIPTION:flounce Tokyo Project M で1分間の舌トレ＆コンディション記録を行いましょう！\\nhttps://xxjunkxx29.github.io/project-m/project_m.html",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT0M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Project M トレーニングの時間です！",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "project_m_reminder.ics";
+      a.click();
+    });
+
+    // ==========================================
+    // 9. 下部タブ切り替え
+    // ==========================================
+    document.querySelectorAll(".tab-item").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab-item").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+        if (tab.dataset.tab === "view-chart") renderHistoryAndChart(7);
+      });
+    });
+
+    // 初期化
+    updateStreak();
+    renderHistoryAndChart(7);
+  </script>
+</body>
+</html>
