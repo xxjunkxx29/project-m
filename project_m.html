@@ -18,7 +18,7 @@
       --gold: #f59e0b;
       --danger: #ef4444;
       --base-font: 16px;
-      --num-font: 3.4rem;
+      --num-font: 3.3rem;
     }
 
     /* ビューティーモード（ローズゴールド＆アイボリー） */
@@ -34,10 +34,10 @@
       --gold: #d4a359;
     }
 
-    /* 初心者・シニアモード（大きめ文字・高コントラスト） */
+    /* 初心者・シニアモード */
     body.theme-senior {
       --base-font: 19px;
-      --num-font: 4rem;
+      --num-font: 3.8rem;
     }
 
     * {
@@ -47,7 +47,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 88px 0;
+      padding: 0 0 84px 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
@@ -55,14 +55,26 @@
       transition: background 0.35s ease, color 0.35s ease;
     }
 
+    /* 状態別フルスクリーン背景ニュアンス */
+    body.state-push {
+      background: radial-gradient(circle at 50% 25%, rgba(239, 68, 68, 0.22), var(--bg) 72%);
+    }
+    body.theme-beauty.state-push {
+      background: radial-gradient(circle at 50% 25%, rgba(217, 107, 122, 0.24), var(--bg) 72%);
+    }
+    body.state-rest {
+      background: radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.2), var(--bg) 72%);
+    }
+
     header {
-      padding: 16px 16px 10px;
+      padding: 12px 16px 10px;
       text-align: center;
       border-bottom: 1px solid var(--card-border);
       position: sticky;
       top: 0;
       background: var(--bg);
       z-index: 20;
+      transition: padding 0.25s ease;
     }
 
     .brand-row {
@@ -75,13 +87,13 @@
 
     .brand-title {
       font-weight: 800;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       letter-spacing: 0.04em;
       color: var(--accent);
     }
 
     .brand-sub {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--subtext);
       display: block;
       font-weight: 500;
@@ -91,9 +103,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       background: rgba(148, 163, 184, 0.16);
       color: var(--subtext);
@@ -114,26 +126,84 @@
     .container {
       max-width: 520px;
       margin: 0 auto;
-      padding: 14px 16px;
+      padding: 12px 14px;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 16px;
-      margin-bottom: 14px;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      transition: all 0.25s ease;
     }
 
     .card-title {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--subtext);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+
+    /* トレーニング中の1画面コンパクト化（スクロール不要） */
+    body.coaching-active {
+      padding-bottom: 12px;
+    }
+    body.coaching-active #connectBtn,
+    body.coaching-active #modeSelectCard,
+    body.coaching-active #manualBtnsRow,
+    body.coaching-active .tab-bar {
+      display: none !important;
+    }
+    body.coaching-active header {
+      padding: 8px 14px;
+    }
+    body.coaching-active .brand-row {
+      margin-bottom: 0;
+    }
+    body.coaching-active .container {
+      padding: 8px 12px;
+    }
+    body.coaching-active .card {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 16px;
+    }
+    body.coaching-active .coach-banner {
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    body.coaching-active .coach-timer {
+      font-size: 2.2rem;
+      margin: 2px 0;
+    }
+    body.coaching-active .aura-wrap {
+      width: 136px;
+      height: 136px;
+      margin: 0 auto 6px;
+    }
+    body.coaching-active .aura-target {
+      width: 112px;
+      height: 112px;
+    }
+    body.coaching-active .now-value {
+      font-size: 2.7rem;
+    }
+    body.coaching-active .sub-metrics {
+      margin-top: 6px;
+    }
+    body.coaching-active .metric-box {
+      padding: 6px;
+    }
+    body.coaching-active .metric-box .val {
+      font-size: 1.25rem;
+    }
+    body.coaching-active #waveCanvas {
+      height: 82px;
     }
 
     /* モード切替チップ */
@@ -174,8 +244,8 @@
       width: 100%;
       border: none;
       border-radius: 14px;
-      padding: 14px;
-      font-size: 1rem;
+      padding: 13px;
+      font-size: 0.98rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.1s, opacity 0.2s;
@@ -199,8 +269,8 @@
       background: transparent;
       border: 1.5px solid var(--card-border);
       color: var(--text);
-      padding: 9px 12px;
-      font-size: 0.82rem;
+      padding: 8px 12px;
+      font-size: 0.8rem;
       border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
@@ -209,49 +279,61 @@
     .btn-row {
       display: flex;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
     /* 数値＆オーラリングモニター */
     .monitor-area {
       text-align: center;
       position: relative;
-      padding: 8px 0;
+      padding: 2px 0;
     }
 
     .aura-wrap {
       position: relative;
-      width: 180px;
-      height: 180px;
-      margin: 4px auto 10px;
+      width: 170px;
+      height: 170px;
+      margin: 2px auto 8px;
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: all 0.25s ease;
     }
 
     .aura-target {
       position: absolute;
-      width: 140px;
-      height: 140px;
+      width: 134px;
+      height: 134px;
       border-radius: 50%;
       border: 2px dashed var(--accent);
       opacity: 0.55;
+      transition: all 0.25s ease;
     }
 
     .aura-orb {
       position: absolute;
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: var(--accent-glow);
       border: 2px solid var(--accent);
-      transition: width 0.08s ease-out, height 0.08s ease-out, background 0.2s;
+      transition: width 0.08s ease-out, height 0.08s ease-out, background 0.2s, border-color 0.2s;
     }
 
     .aura-orb.in-zone {
       background: rgba(16, 185, 129, 0.35);
       border-color: var(--success);
       box-shadow: 0 0 24px rgba(16, 185, 129, 0.5);
+    }
+
+    body.state-push .aura-orb {
+      border-color: #f97316;
+      background: rgba(239, 68, 68, 0.28);
+    }
+    body.state-push .aura-orb.in-zone {
+      background: rgba(239, 68, 68, 0.45);
+      border-color: #ef4444;
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.6);
     }
 
     .now-value {
@@ -264,27 +346,27 @@
     }
 
     .now-label {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       color: var(--subtext);
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .sub-metrics {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 8px;
+      margin-top: 8px;
     }
 
     .metric-box {
       background: rgba(148, 163, 184, 0.08);
-      border-radius: 14px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 8px;
       text-align: center;
     }
 
     .metric-box .val {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 800;
       color: var(--accent);
     }
@@ -296,37 +378,71 @@
     /* 波形キャンバス */
     #waveCanvas {
       width: 100%;
-      height: 110px;
+      height: 100px;
       display: block;
       border-radius: 12px;
       background: rgba(0, 0, 0, 0.14);
     }
 
-    /* コーチングボックス */
+    /* コーチングボックス（PUSH / REST 色変化対応） */
     .coach-banner {
       background: var(--accent-glow);
-      border: 1.5px solid var(--accent);
+      border: 2px solid var(--accent);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .coach-banner.phase-ready {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+    }
+
+    .coach-banner.phase-push {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.3);
+    }
+
+    .coach-banner.phase-keep {
+      background: rgba(201, 123, 132, 0.24);
+      border-color: #d96b7a;
+      box-shadow: 0 0 22px rgba(217, 107, 122, 0.28);
+    }
+
+    .coach-banner.phase-rest {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
     }
 
     .coach-phase {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
       color: var(--accent);
+      transition: color 0.3s ease;
     }
 
+    .coach-banner.phase-ready .coach-phase { color: var(--gold); }
+    .coach-banner.phase-push .coach-phase { color: #f87171; }
+    .coach-banner.phase-keep .coach-phase { color: #d96b7a; }
+    .coach-banner.phase-rest .coach-phase { color: #34d399; }
+
+    body.theme-beauty .coach-banner.phase-push .coach-phase { color: #d9485b; }
+    body.theme-beauty .coach-banner.phase-rest .coach-phase { color: #2f855a; }
+
     .coach-timer {
-      font-size: 2.6rem;
+      font-size: 2.5rem;
       font-weight: 900;
-      margin: 4px 0;
+      margin: 2px 0;
       font-variant-numeric: tabular-nums;
+      line-height: 1.05;
     }
 
     .coach-msg {
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       color: var(--text);
     }
 
@@ -450,9 +566,12 @@
       <div style="text-align:left;">
         <span class="brand-title">Project M <span class="brand-sub">flounce Tokyo Oral Care</span></span>
       </div>
-      <div id="bleStatus" class="status-pill">
-        <span class="dot"></span>
-        <span id="bleStatusText">未接続</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="voiceToggleBtn" class="btn-outline" style="padding:4px 9px; font-size:0.74rem;">🔊 音声ON</button>
+        <div id="bleStatus" class="status-pill">
+          <span class="dot"></span>
+          <span id="bleStatusText">未接続</span>
+        </div>
       </div>
     </div>
     <button id="connectBtn" class="btn btn-connect" style="padding:10px; font-size:0.9rem;">Bluetoothで接続する</button>
@@ -463,11 +582,11 @@
     <!-- ==================== TAB 1: トレーニング ==================== -->
     <section id="view-train" class="tab-view active">
 
-      <!-- モード選択 -->
-      <div class="card">
+      <!-- モード選択（トレーニング中は自動で非表示になり1画面に収まります） -->
+      <div id="modeSelectCard" class="card">
         <div class="card-title">
           <span>トレーニングモード選択</span>
-          <button id="voiceToggleBtn" class="btn-outline" style="padding:4px 10px; font-size:0.75rem;">🔊 音声ON</button>
+          <span id="streakBadge" style="color:var(--gold);">🔥 累計記録: 0日</span>
         </div>
         <div class="mode-grid">
           <button class="mode-btn active" data-mode="standard">
@@ -491,20 +610,15 @@
 
       <!-- コーチングエリア -->
       <div class="card">
-        <div class="card-title">
-          <span id="coachTitle">コーチングガイド</span>
-          <span id="streakBadge" style="color:var(--gold);">🔥 連続記録: 0日</span>
-        </div>
-
         <div id="coachBox" class="coach-banner">
           <div id="coachPhase" class="coach-phase">準備OK</div>
           <div id="coachTimer" class="coach-timer">--</div>
-          <div id="coachMsg" class="coach-msg">下の「トレーニング開始」を押すと音声と画面でガイドします</div>
+          <div id="coachMsg" class="coach-msg">下の「トレーニング開始」を押すと1画面モードでガイドします</div>
         </div>
 
-        <div class="btn-row">
+        <div class="btn-row" style="margin-top:0;">
           <button id="startCoachBtn" class="btn btn-primary">▶ トレーニング開始</button>
-          <button id="stopCoachBtn" class="btn-outline" style="display:none; width:110px;">停止</button>
+          <button id="stopCoachBtn" class="btn-outline" style="display:none; width:100%; border-color:var(--danger); color:var(--danger);">■ トレーニングを終了して戻る</button>
         </div>
       </div>
 
@@ -512,7 +626,7 @@
       <div class="card">
         <div class="card-title">
           <span>リアルタイム舌圧モニター</span>
-          <button id="tareBtn" class="btn-outline" style="padding:4px 10px; font-size:0.75rem;">⚖ ゼロ点リセット</button>
+          <button id="tareBtn" class="btn-outline" style="padding:3px 9px; font-size:0.74rem;">⚖ ゼロ点リセット</button>
         </div>
 
         <div class="monitor-area">
@@ -527,16 +641,16 @@
 
           <div class="sub-metrics">
             <div class="metric-box">
-              <div style="font-size:0.75rem; color:var(--subtext);">今回のMAX記録</div>
+              <div style="font-size:0.72rem; color:var(--subtext);">今回のMAX記録</div>
               <div id="maxVal" class="val">0</div>
             </div>
             <div class="metric-box">
-              <div style="font-size:0.75rem; color:var(--subtext);">目標ライン</div>
+              <div style="font-size:0.72rem; color:var(--subtext);">目標ライン</div>
               <div id="targetVal" class="val">1200</div>
             </div>
           </div>
 
-          <div class="btn-row">
+          <div id="manualBtnsRow" class="btn-row">
             <button id="resetMaxBtn" class="btn-outline" style="flex:1;">MAXリセット</button>
             <button id="manualSaveBtn" class="btn-outline" style="flex:1;">今の記録を保存</button>
           </div>
@@ -544,12 +658,12 @@
       </div>
 
       <!-- リアルタイム波形 ＋ 過去ベスト比較 -->
-      <div class="card">
-        <div class="card-title">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-title" style="margin-bottom:6px;">
           <span>圧力波形（点線：過去ベスト波形）</span>
-          <span style="font-size:0.72rem;">リアルタイム比較</span>
+          <span style="font-size:0.7rem;">リアルタイム比較</span>
         </div>
-        <canvas id="waveCanvas" width="460" height="110"></canvas>
+        <canvas id="waveCanvas" width="460" height="100"></canvas>
       </div>
 
     </section>
@@ -801,8 +915,10 @@
 
       // オーラリング更新
       const target = MODES[currentModeKey].target;
-      const ratio = Math.min(1.3, val / target);
-      const size = 56 + ratio * 84;
+      const ratio = Math.min(1.25, val / target);
+      const baseSize = isCoaching ? 44 : 52;
+      const growRange = isCoaching ? 66 : 80;
+      const size = baseSize + ratio * growRange;
       const orb = document.getElementById("auraOrb");
       orb.style.width = size + "px";
       orb.style.height = size + "px";
@@ -835,7 +951,7 @@
       wCtx.clearRect(0, 0, w, h);
 
       const maxScale = 2500;
-      const targetY = h - (MODES[currentModeKey].target / maxScale) * (h - 16) - 8;
+      const targetY = h - (MODES[currentModeKey].target / maxScale) * (h - 14) - 7;
 
       // 目標ライン
       wCtx.strokeStyle = "rgba(148, 163, 184, 0.3)";
@@ -852,21 +968,28 @@
         wCtx.beginPath();
         bestWave.forEach((v, i) => {
           const x = (i / (bestWave.length - 1)) * w;
-          const y = h - Math.min(1, v / maxScale) * (h - 16) - 8;
+          const y = h - Math.min(1, v / maxScale) * (h - 14) - 7;
           if (i === 0) wCtx.moveTo(x, y);
           else wCtx.lineTo(x, y);
         });
         wCtx.stroke();
       }
 
-      // 現在のリアルタイム波形
+      // 現在のリアルタイム波形（PUSH中は赤系、REST中は緑系に連動）
       wCtx.setLineDash([]);
-      wCtx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
+      let waveColor = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
+      if (document.body.classList.contains("state-push")) {
+        waveColor = currentModeKey === "beauty" ? "#d9485b" : "#ef4444";
+      } else if (document.body.classList.contains("state-rest")) {
+        waveColor = "#10b981";
+      }
+
+      wCtx.strokeStyle = waveColor;
       wCtx.lineWidth = 3;
       wCtx.beginPath();
       waveHistory.forEach((v, i) => {
         const x = (i / (waveHistory.length - 1)) * w;
-        const y = h - Math.min(1, v / maxScale) * (h - 16) - 8;
+        const y = h - Math.min(1, v / maxScale) * (h - 14) - 7;
         if (i === 0) wCtx.moveTo(x, y);
         else wCtx.lineTo(x, y);
       });
@@ -876,6 +999,12 @@
     // ==========================================
     // 5. モード切替
     // ==========================================
+    function applyBaseTheme() {
+      const m = MODES[currentModeKey];
+      document.body.classList.remove("theme-senior", "theme-beauty");
+      if (m.themeClass) document.body.classList.add(m.themeClass);
+    }
+
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
@@ -883,8 +1012,9 @@
         currentModeKey = btn.dataset.mode;
         const m = MODES[currentModeKey];
 
-        document.body.className = m.themeClass;
+        applyBaseTheme();
         document.getElementById("targetVal").textContent = m.target;
+        setCoachVisualState("idle");
         document.getElementById("coachPhase").textContent = m.name + " 準備OK";
         document.getElementById("coachMsg").textContent =
           m.type === "keep"
@@ -894,10 +1024,29 @@
     });
 
     // ==========================================
-    // 6. コーチングタイマー進行
+    // 6. コーチングタイマー進行（色変化＆1画面モード）
     // ==========================================
     let isCoaching = false;
     let coachInterval = null;
+
+    function setCoachVisualState(state) {
+      const box = document.getElementById("coachBox");
+      box.classList.remove("phase-ready", "phase-push", "phase-keep", "phase-rest");
+      document.body.classList.remove("state-push", "state-rest");
+
+      if (state === "ready") {
+        box.classList.add("phase-ready");
+      } else if (state === "push") {
+        box.classList.add("phase-push");
+        document.body.classList.add("state-push");
+      } else if (state === "keep") {
+        box.classList.add("phase-keep");
+        document.body.classList.add("state-push");
+      } else if (state === "rest") {
+        box.classList.add("phase-rest");
+        document.body.classList.add("state-rest");
+      }
+    }
 
     document.getElementById("startCoachBtn").addEventListener("click", () => {
       if (isCoaching) return;
@@ -905,17 +1054,23 @@
       sessionMax = 0;
       currentSessionWave = [];
       document.getElementById("maxVal").textContent = "0";
+      document.getElementById("maxVal").classList.remove("gold");
+
+      // 1画面フィットモードON
+      document.body.classList.add("coaching-active");
       document.getElementById("startCoachBtn").style.display = "none";
       document.getElementById("stopCoachBtn").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
 
       const m = MODES[currentModeKey];
       speak(m.startVoice);
 
-      let phase = "ready"; // ready -> hold -> rest -> done
+      let phase = "ready";
       let timeLeft = 3;
       let currentSet = 1;
 
-      updateCoachUI("まもなく開始", timeLeft, `セット 1 / ${m.sets}`);
+      setCoachVisualState("ready");
+      updateCoachUI("⏳ まもなく開始...", timeLeft, `セット 1 / ${m.sets}（力を抜いてスタンバイ）`);
 
       coachInterval = setInterval(() => {
         timeLeft--;
@@ -923,7 +1078,11 @@
         if (timeLeft > 0) {
           if (phase === "hold" && timeLeft <= 3) speak(String(timeLeft));
           updateCoachUI(
-            phase === "ready" ? "準備..." : phase === "hold" ? (m.type === "keep" ? "✨ キープ！" : "🔥 PUSH！") : "🌿 リラックス休憩",
+            phase === "ready"
+              ? "⏳ まもなく開始..."
+              : phase === "hold"
+                ? (m.type === "keep" ? "✨ キープ中！" : "🔥 全力 PUSH！")
+                : "🌿 力を抜いて休憩",
             timeLeft,
             `セット ${currentSet} / ${m.sets}（現在MAX: ${sessionMax}）`
           );
@@ -934,34 +1093,43 @@
         if (phase === "ready") {
           phase = "hold";
           timeLeft = m.holdSec;
+          setCoachVisualState(m.type === "keep" ? "keep" : "push");
           speak(m.type === "keep" ? "スタート！ふんわりキープしましょう" : "スタート！ぐっと押しましょう！");
-          updateCoachUI(m.type === "keep" ? "✨ キープ！" : "🔥 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+          updateCoachUI(m.type === "keep" ? "✨ キープ中！" : "🔥 全力 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
         } else if (phase === "hold") {
           if (currentSet >= m.sets) {
             finishCoaching();
           } else {
             phase = "rest";
             timeLeft = m.restSec;
+            setCoachVisualState("rest");
             speak("OK！力を抜いて休憩しましょう");
-            updateCoachUI("🌿 リラックス休憩", timeLeft, `次はセット ${currentSet + 1} / ${m.sets}`);
+            updateCoachUI("🌿 力を抜いて休憩", timeLeft, `次はセット ${currentSet + 1} / ${m.sets}`);
           }
         } else if (phase === "rest") {
           currentSet++;
           phase = "hold";
           timeLeft = m.holdSec;
+          setCoachVisualState(m.type === "keep" ? "keep" : "push");
           speak(`${currentSet}セット目、スタート！`);
-          updateCoachUI("🔥 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+          updateCoachUI("🔥 全力 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
         }
       }, 1000);
     });
 
     document.getElementById("stopCoachBtn").addEventListener("click", stopCoaching);
 
-    function stopCoaching() {
+    function exitCoachingLayout() {
       isCoaching = false;
       clearInterval(coachInterval);
+      document.body.classList.remove("coaching-active");
+      setCoachVisualState("idle");
       document.getElementById("startCoachBtn").style.display = "block";
       document.getElementById("stopCoachBtn").style.display = "none";
+    }
+
+    function stopCoaching() {
+      exitCoachingLayout();
       updateCoachUI("停止しました", "--", "再度始める場合は開始ボタンを押してください");
     }
 
@@ -972,14 +1140,10 @@
     }
 
     function finishCoaching() {
-      isCoaching = false;
-      clearInterval(coachInterval);
-      document.getElementById("startCoachBtn").style.display = "block";
-      document.getElementById("stopCoachBtn").style.display = "none";
+      exitCoachingLayout();
       updateCoachUI("🎉 完了！", "OK", "お疲れさまでした！");
       speak("トレーニング完了です！お疲れさまでした！");
 
-      // 過去ベスト波形の更新（90サンプルにリサイズ）
       if (currentSessionWave.length > 5) {
         const resampled = [];
         for (let i = 0; i < 90; i++) {
@@ -1044,7 +1208,6 @@
     function renderHistoryAndChart(daysRange = 7) {
       const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
 
-      // 履歴リスト
       const listEl = document.getElementById("historyList");
       if (records.length === 0) {
         listEl.innerHTML = `<div style="color:var(--subtext); font-size:0.85rem;">まだ記録がありません。</div>`;
@@ -1060,7 +1223,6 @@
         `).join("");
       }
 
-      // 日別最高値に集計
       const byDate = {};
       records.forEach(r => {
         if (!byDate[r.date] || r.max > byDate[r.date]) byDate[r.date] = r.max;
@@ -1105,7 +1267,6 @@
       });
     });
 
-    // サンプル推移データ投入（グラフ動作確認用）
     document.getElementById("seedSampleBtn").addEventListener("click", () => {
       const sample = [];
       const baseScores = [820, 940, 1100, 1050, 1280, 1490, 1769];
@@ -1126,7 +1287,6 @@
       alert("直近7日間のサンプル成長データを表示しました！");
     });
 
-    // CSVバックアップ
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
       if (records.length === 0) return alert("保存する記録がまだありません");
