@@ -140,19 +140,43 @@
     }
 
     .card-title {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: var(--subtext);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
+    /* 強調ステップ見出し（①・②） */
+    .step-heading {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.02em;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
     /* ==========================================
        開始前（スタンバイ）vs トレーニング中の表示制御
        ========================================== */
-    /* 波形カードはトレーニング中だけ表示 */
     #waveCard {
       display: none;
     }
@@ -160,7 +184,6 @@
       display: block;
     }
 
-    /* 開始前はモニターを「ポジション確認用ミニバー」としてスッキリ表示 */
     body:not(.coaching-active) .aura-wrap {
       width: 100%;
       height: auto;
@@ -322,6 +345,33 @@
       display: flex;
       gap: 8px;
       margin-top: 8px;
+    }
+
+    /* 未接続警告メッセージ */
+    .connect-alert {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.45;
+    }
+    body.theme-beauty .connect-alert {
+      color: #c53030;
+    }
+    .connect-alert.show {
+      display: block;
+      animation: shake 0.3s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
     }
 
     /* 数値＆オーラリングモニター */
@@ -627,11 +677,11 @@
     <!-- ==================== TAB 1: トレーニング ==================== -->
     <section id="view-train" class="tab-view active">
 
-      <!-- モード選択 -->
+      <!-- ① モード選択 -->
       <div id="modeSelectCard" class="card">
         <div class="card-title">
-          <span>① トレーニングモード選択</span>
-          <span id="streakBadge" style="color:var(--gold);">🔥 累計記録: 0日</span>
+          <span class="step-heading"><span class="step-badge">1</span>トレーニングモード選択</span>
+          <span id="streakBadge" style="color:var(--gold); font-size:0.78rem;">🔥 累計: 0日</span>
         </div>
         <div class="mode-grid">
           <button class="mode-btn active" data-mode="standard">
@@ -658,20 +708,23 @@
         <div id="coachBox" class="coach-banner">
           <div id="coachPhase" class="coach-phase">準備OK</div>
           <div id="coachTimer" class="coach-timer">--</div>
-          <div id="coachMsg" class="coach-msg">下の「トレーニング開始」を押すと波形＆コーチング画面に切り替わります</div>
+          <div id="coachMsg" class="coach-msg">Bluetooth接続後、「トレーニング開始」を押してください</div>
         </div>
 
         <div class="btn-row" style="margin-top:0;">
           <button id="startCoachBtn" class="btn btn-primary">▶ トレーニング開始</button>
           <button id="stopCoachBtn" class="btn-outline" style="display:none; width:100%; border-color:var(--danger); color:var(--danger);">■ トレーニングを終了して戻る</button>
         </div>
+        <div id="connectAlert" class="connect-alert">
+          ⚠️ デバイスが未接続です。<br>先に画面上部の緑色ボタン「Bluetoothで接続する」から接続してください。
+        </div>
       </div>
 
-      <!-- リアルタイムモニター（開始前はポジション確認用ミニバー、開始後はオーラリング表示） -->
+      <!-- ② リアルタイムモニター -->
       <div class="card">
         <div class="card-title">
-          <span id="monitorTitle">② センサー反応・位置確認</span>
-          <button id="tareBtn" class="btn-outline" style="padding:3px 9px; font-size:0.74rem;">⚖ ゼロ点リセット</button>
+          <span id="monitorTitle" class="step-heading"><span class="step-badge">2</span>センサー反応・位置確認</span>
+          <button id="tareBtn" class="btn-outline" style="padding:4px 9px; font-size:0.74rem;">⚖ ゼロ点リセット</button>
         </div>
 
         <div id="standbyHint" style="font-size:0.76rem; color:var(--subtext); margin-bottom:6px;">
@@ -777,7 +830,7 @@
 
   </main>
 
-  <!-- トレーニング完了＆コンディション記録モーダル（キャンセルボタン付） -->
+  <!-- トレーニング完了＆コンディション記録モーダル -->
   <div id="finishModal" class="modal-overlay">
     <div class="modal-card">
       <div style="font-size:2.2rem;">🎉</div>
@@ -826,6 +879,7 @@
     const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
     let bleDevice = null;
+    let isBleConnected = false;
     let rawPressure = 0;
     let tareOffset = 0;
     let currentPressure = 0;
@@ -906,8 +960,10 @@
         });
 
         bleDevice.addEventListener("gattserverdisconnected", () => {
+          isBleConnected = false;
           document.getElementById("bleStatus").classList.remove("connected");
           document.getElementById("bleStatusText").textContent = "切断されました";
+          if (isCoaching) stopCoaching();
         });
 
         const server = await bleDevice.gatt.connect();
@@ -925,6 +981,8 @@
           }
         });
 
+        isBleConnected = true;
+        document.getElementById("connectAlert").classList.remove("show");
         document.getElementById("bleStatus").classList.add("connected");
         document.getElementById("bleStatusText").textContent = "接続完了";
         speak("デバイスと接続しました");
@@ -965,7 +1023,6 @@
         if (sessionMax >= 2000) maxEl.classList.add("gold");
       }
 
-      // オーラリング更新（トレーニング中のみサイズ変化）
       if (isCoaching) {
         const target = MODES[currentModeKey].target;
         const ratio = Math.min(1.25, val / target);
@@ -982,7 +1039,6 @@
       }
     }
 
-    // 波形描画ループ
     const waveCanvas = document.getElementById("waveCanvas");
     const wCtx = waveCanvas.getContext("2d");
 
@@ -1004,7 +1060,6 @@
       const maxScale = 2500;
       const targetY = h - (MODES[currentModeKey].target / maxScale) * (h - 14) - 7;
 
-      // 目標ライン
       wCtx.strokeStyle = "rgba(148, 163, 184, 0.3)";
       wCtx.setLineDash([4, 4]);
       wCtx.beginPath();
@@ -1012,7 +1067,6 @@
       wCtx.lineTo(w, targetY);
       wCtx.stroke();
 
-      // 過去ベスト波形（ゴースト）
       if (bestWave && bestWave.some(v => v > 0)) {
         wCtx.strokeStyle = "rgba(245, 158, 11, 0.45)";
         wCtx.lineWidth = 2;
@@ -1026,7 +1080,6 @@
         wCtx.stroke();
       }
 
-      // 現在のリアルタイム波形
       wCtx.setLineDash([]);
       let waveColor = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
       if (document.body.classList.contains("state-push")) {
@@ -1075,7 +1128,7 @@
     });
 
     // ==========================================
-    // 6. コーチングタイマー進行
+    // 6. コーチングタイマー進行（未接続ブロック対応）
     // ==========================================
     let isCoaching = false;
     let coachInterval = null;
@@ -1100,15 +1153,27 @@
     }
 
     document.getElementById("startCoachBtn").addEventListener("click", () => {
+      // Bluetooth未接続チェック
+      if (!isBleConnected || !bleDevice || !bleDevice.gatt.connected) {
+        const alertBox = document.getElementById("connectAlert");
+        alertBox.classList.remove("show");
+        void alertBox.offsetWidth; // 再アニメーション用リフロー
+        alertBox.classList.add("show");
+        speak("先にBluetoothでデバイスを接続してください");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      document.getElementById("connectAlert").classList.remove("show");
       if (isCoaching) return;
       isCoaching = true;
       sessionMax = 0;
       currentSessionWave = [];
       document.getElementById("maxVal").textContent = "0";
       document.getElementById("maxVal").classList.remove("gold");
-      document.getElementById("monitorTitle").textContent = "リアルタイム舌圧モニター";
+      document.getElementById("monitorTitle").innerHTML = "リアルタイム舌圧モニター";
 
-      // トレーニング中の1画面モードへ切り替え（波形カードもここで出現）
+      // トレーニング中の1画面モードへ切り替え
       document.body.classList.add("coaching-active");
       document.getElementById("startCoachBtn").style.display = "none";
       document.getElementById("stopCoachBtn").style.display = "block";
@@ -1175,7 +1240,7 @@
       clearInterval(coachInterval);
       document.body.classList.remove("coaching-active");
       setCoachVisualState("idle");
-      document.getElementById("monitorTitle").textContent = "② センサー反応・位置確認";
+      document.getElementById("monitorTitle").innerHTML = `<span class="step-badge">2</span>センサー反応・位置確認`;
       document.getElementById("startCoachBtn").style.display = "block";
       document.getElementById("stopCoachBtn").style.display = "none";
     }
@@ -1234,7 +1299,6 @@
 
     document.getElementById("manualSaveBtn").addEventListener("click", openFinishModal);
 
-    // キャンセルボタン（保存せずに閉じる）
     document.getElementById("cancelModalBtn").addEventListener("click", () => {
       document.getElementById("finishModal").classList.remove("show");
     });
@@ -1257,7 +1321,7 @@
     function updateStreak() {
       const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
       const uniqueDays = [...new Set(records.map(r => r.date))].sort();
-      document.getElementById("streakBadge").textContent = `🔥 累計記録: ${uniqueDays.length}日`;
+      document.getElementById("streakBadge").textContent = `🔥 累計: ${uniqueDays.length}日`;
     }
 
     let chartInstance = null;
