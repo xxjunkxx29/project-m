@@ -1,151 +1,1197 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Project M - BLEモニター</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Project M | Smart Tongue Trainer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e32;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --subtext: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --success: #10b981;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --base-font: 16px;
+      --num-font: 3.4rem;
+    }
+
+    /* ビューティーモード（ローズゴールド＆アイボリー） */
+    body.theme-beauty {
+      --bg: #faf6f3;
+      --card: #ffffff;
+      --card-border: rgba(196, 140, 132, 0.22);
+      --text: #3d2c2e;
+      --subtext: #8c7375;
+      --accent: #c97b84;
+      --accent-glow: rgba(201, 123, 132, 0.22);
+      --success: #7da88b;
+      --gold: #d4a359;
+    }
+
+    /* 初心者・シニアモード（大きめ文字・高コントラスト） */
+    body.theme-senior {
+      --base-font: 19px;
+      --num-font: 4rem;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      background-color: #111827;
-      color: #F9FAFB;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      text-align: center;
       margin: 0;
-      padding: 20px;
+      padding: 0 0 88px 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      font-size: var(--base-font);
+      transition: background 0.35s ease, color 0.35s ease;
     }
-    h1 { color: #38BDF8; font-size: 24px; margin-bottom: 5px; }
-    .sub { color: #9CA3AF; font-size: 13px; margin-bottom: 20px; }
-    .status {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: bold;
-      margin-bottom: 20px;
-      background-color: #374151;
-      color: #9CA3AF;
+
+    header {
+      padding: 16px 16px 10px;
+      text-align: center;
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 20;
     }
-    .connected { background-color: #065F46; color: #34D399; }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 520px;
+      margin: 0 auto 8px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--subtext);
+      display: block;
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--subtext);
+    }
+
+    .status-pill.connected {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--success);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
     .card {
-      background-color: #1F2937;
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
     }
-    .label { font-size: 14px; color: #9CA3AF; letter-spacing: 1px; }
-    .value { font-size: 56px; font-weight: bold; margin: 5px 0; font-variant-numeric: tabular-nums; }
-    .max-val { color: #38BDF8; }
-    .gold { color: #FACC15 !important; }
-    .bar-bg {
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--subtext);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* モード切替チップ */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1.5px solid var(--card-border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .mode-btn small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: var(--subtext);
+      margin-top: 2px;
+    }
+
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* メインボタン */
+    .btn {
       width: 100%;
-      height: 24px;
-      background-color: #374151;
-      border-radius: 12px;
-      overflow: hidden;
-      margin-top: 12px;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background-color: #10B981;
-      transition: width 0.08s ease-out, background-color 0.1s;
-    }
-    button {
-      background-color: #2563EB;
-      color: white;
       border: none;
-      border-radius: 12px;
-      padding: 16px 32px;
-      font-size: 18px;
-      font-weight: bold;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-connect {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--card-border);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* 数値＆オーラリングモニター */
+    .monitor-area {
+      text-align: center;
+      position: relative;
+      padding: 8px 0;
+    }
+
+    .aura-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 4px auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .aura-target {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 2px dashed var(--accent);
+      opacity: 0.55;
+    }
+
+    .aura-orb {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent-glow);
+      border: 2px solid var(--accent);
+      transition: width 0.08s ease-out, height 0.08s ease-out, background 0.2s;
+    }
+
+    .aura-orb.in-zone {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: var(--success);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.5);
+    }
+
+    .now-value {
+      position: relative;
+      z-index: 2;
+      font-size: var(--num-font);
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .now-label {
+      font-size: 0.78rem;
+      color: var(--subtext);
+      margin-top: 4px;
+    }
+
+    .sub-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .metric-box .val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .metric-box .val.gold {
+      color: var(--gold);
+    }
+
+    /* 波形キャンバス */
+    #waveCanvas {
       width: 100%;
-      max-width: 300px;
+      height: 110px;
+      display: block;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    /* コーチングボックス */
+    .coach-banner {
+      background: var(--accent-glow);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
       margin-bottom: 12px;
+    }
+
+    .coach-phase {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .coach-timer {
+      font-size: 2.6rem;
+      font-weight: 900;
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .coach-msg {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* 完了モーダル */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--card);
+      color: var(--text);
+      border-radius: 22px;
+      padding: 22px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      border: 1px solid var(--card-border);
+    }
+
+    .mood-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .mood-btn {
+      padding: 12px 6px;
+      border-radius: 14px;
+      border: 1.5px solid var(--card-border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
       cursor: pointer;
     }
-    .btn-connect { background-color: #10B981; }
-    button:active { opacity: 0.85; transform: scale(0.98); }
+
+    .mood-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* タブナビゲーション */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--card-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 4px 18px;
+      z-index: 30;
+    }
+
+    .tab-item {
+      background: none;
+      border: none;
+      color: var(--subtext);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .tab-item span.icon {
+      font-size: 1.25rem;
+    }
+
+    .tab-item.active {
+      color: var(--accent);
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.85rem;
+    }
+
+    input[type="time"] {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
-  <h1>Project M</h1>
-  <div class="sub">Bluetooth リアルタイム舌圧モニター</div>
-  <div id="status" class="status">未接続（下のボタンで接続）</div>
 
-  <div>
-    <button id="connectBtn" class="btn-connect" onclick="connectBLE()">Bluetoothで接続する</button>
-  </div>
+  <header>
+    <div class="brand-row">
+      <div style="text-align:left;">
+        <span class="brand-title">Project M <span class="brand-sub">flounce Tokyo Oral Care</span></span>
+      </div>
+      <div id="bleStatus" class="status-pill">
+        <span class="dot"></span>
+        <span id="bleStatusText">未接続</span>
+      </div>
+    </div>
+    <button id="connectBtn" class="btn btn-connect" style="padding:10px; font-size:0.9rem;">Bluetoothで接続する</button>
+  </header>
 
-  <div class="card">
-    <div class="label">NOW（現在の圧力）</div>
-    <div id="now" class="value">0</div>
-    <div class="bar-bg">
-      <div id="bar" class="bar-fill"></div>
+  <main class="container">
+
+    <!-- ==================== TAB 1: トレーニング ==================== -->
+    <section id="view-train" class="tab-view active">
+
+      <!-- モード選択 -->
+      <div class="card">
+        <div class="card-title">
+          <span>トレーニングモード選択</span>
+          <button id="voiceToggleBtn" class="btn-outline" style="padding:4px 10px; font-size:0.75rem;">🔊 音声ON</button>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="standard">
+            ⚡ 中級・標準
+            <small>目標1200 / 5秒×5回</small>
+          </button>
+          <button class="mode-btn" data-mode="senior">
+            🌱 初心者・シニア
+            <small>大きめ文字 / 目標600</small>
+          </button>
+          <button class="mode-btn" data-mode="spartan">
+            🔥 上級・スパルタ
+            <small>目標2000 / 限界突破</small>
+          </button>
+          <button class="mode-btn" data-mode="beauty">
+            ✨ ビューティー
+            <small>サロン調 / 30秒キープ</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- コーチングエリア -->
+      <div class="card">
+        <div class="card-title">
+          <span id="coachTitle">コーチングガイド</span>
+          <span id="streakBadge" style="color:var(--gold);">🔥 連続記録: 0日</span>
+        </div>
+
+        <div id="coachBox" class="coach-banner">
+          <div id="coachPhase" class="coach-phase">準備OK</div>
+          <div id="coachTimer" class="coach-timer">--</div>
+          <div id="coachMsg" class="coach-msg">下の「トレーニング開始」を押すと音声と画面でガイドします</div>
+        </div>
+
+        <div class="btn-row">
+          <button id="startCoachBtn" class="btn btn-primary">▶ トレーニング開始</button>
+          <button id="stopCoachBtn" class="btn-outline" style="display:none; width:110px;">停止</button>
+        </div>
+      </div>
+
+      <!-- リアルタイムモニター＆オーラリング -->
+      <div class="card">
+        <div class="card-title">
+          <span>リアルタイム舌圧モニター</span>
+          <button id="tareBtn" class="btn-outline" style="padding:4px 10px; font-size:0.75rem;">⚖ ゼロ点リセット</button>
+        </div>
+
+        <div class="monitor-area">
+          <div class="aura-wrap">
+            <div class="aura-target"></div>
+            <div id="auraOrb" class="aura-orb"></div>
+            <div>
+              <div id="nowVal" class="now-value">0</div>
+              <div class="now-label">現在の圧力</div>
+            </div>
+          </div>
+
+          <div class="sub-metrics">
+            <div class="metric-box">
+              <div style="font-size:0.75rem; color:var(--subtext);">今回のMAX記録</div>
+              <div id="maxVal" class="val">0</div>
+            </div>
+            <div class="metric-box">
+              <div style="font-size:0.75rem; color:var(--subtext);">目標ライン</div>
+              <div id="targetVal" class="val">1200</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="resetMaxBtn" class="btn-outline" style="flex:1;">MAXリセット</button>
+            <button id="manualSaveBtn" class="btn-outline" style="flex:1;">今の記録を保存</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- リアルタイム波形 ＋ 過去ベスト比較 -->
+      <div class="card">
+        <div class="card-title">
+          <span>圧力波形（点線：過去ベスト波形）</span>
+          <span style="font-size:0.72rem;">リアルタイム比較</span>
+        </div>
+        <canvas id="waveCanvas" width="460" height="110"></canvas>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: 推移グラフ ==================== -->
+    <section id="view-chart" class="tab-view">
+      <div class="card">
+        <div class="card-title">
+          <span>舌圧の成長推移グラフ</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn-outline range-btn active" data-range="7" style="padding:4px 8px; font-size:0.72rem;">週</button>
+            <button class="btn-outline range-btn" data-range="30" style="padding:4px 8px; font-size:0.72rem;">月</button>
+            <button class="btn-outline range-btn" data-range="365" style="padding:4px 8px; font-size:0.72rem;">年</button>
+          </div>
+        </div>
+        <canvas id="historyChart" height="210"></canvas>
+        <div class="btn-row" style="margin-top:14px;">
+          <button id="seedSampleBtn" class="btn-outline" style="flex:1;">📊 サンプル推移を表示</button>
+          <button id="exportCsvBtn" class="btn-outline" style="flex:1;">💾 CSVバックアップ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>最近のトレーニング履歴</span></div>
+        <div id="historyList">
+          <div style="color:var(--subtext); font-size:0.85rem;">まだ記録がありません。トレーニングを完了すると自動で保存されます。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: リマインダー ==================== -->
+    <section id="view-remind" class="tab-view">
+      <div class="card">
+        <div class="card-title"><span>⏰ 毎日の習慣リマインダー設定</span></div>
+        <p style="font-size:0.86rem; color:var(--subtext); line-height:1.6; margin-top:0;">
+          歯磨き後や就寝前など、毎日決まった時間にiPhoneへ通知が届くように設定できます。
+        </p>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin:16px 0;">
+          <span style="font-weight:700;">通知したい時刻：</span>
+          <input type="time" id="remindTime" value="21:30" />
+        </div>
+
+        <button id="downloadIcsBtn" class="btn btn-primary">📅 iPhoneカレンダーに毎日通知を登録</button>
+        <p style="font-size:0.76rem; color:var(--subtext); margin-top:10px; line-height:1.5;">
+          ※ボタンを押すとiPhone標準カレンダー用の予定ファイルが生成されます。「すべて追加」をタップすると毎日指定時刻に通知が届きます。
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 横顔記録（フェーズ2予告） ==================== -->
+    <section id="view-camera" class="tab-view">
+      <div class="card" style="text-align:center; padding:26px 16px;">
+        <div style="font-size:2.4rem; margin-bottom:8px;">📸</div>
+        <h3 style="margin:0 0 8px;">横顔ビフォー・アフター記録</h3>
+        <p style="font-size:0.86rem; color:var(--subtext); line-height:1.6;">
+          前回撮影した横顔写真を半透明（オニオンスキン）で重ねながら、まったく同じ角度・距離でフェイスラインの変化を記録できるカメラ機能です。<br>
+          （フェーズ2アップデートで実装予定！）
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- トレーニング完了＆コンディション記録モーダル -->
+  <div id="finishModal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="font-size:2.2rem;">🎉</div>
+      <h3 style="margin:6px 0;">トレーニング完了！</h3>
+      <p id="finishSummary" style="font-size:0.9rem; color:var(--subtext); margin:6px 0 12px;"></p>
+
+      <div style="font-size:0.82rem; font-weight:700; text-align:left;">今日のコンディションメモ：</div>
+      <div class="mood-row">
+        <button class="mood-btn selected" data-mood="😊 スッキリ">😊<br>スッキリ</button>
+        <button class="mood-btn" data-mood="😐 いつも通り">😐<br>普通</button>
+        <button class="mood-btn" data-mood="🥱 疲れ気味">🥱<br>疲れ気味</button>
+      </div>
+
+      <button id="saveResultBtn" class="btn btn-primary">グラフに記録を保存する</button>
     </div>
   </div>
 
-  <div class="card">
-    <div class="label">MAX（最高記録 / 2000以上でGOLD）</div>
-    <div id="max" class="value max-val">0</div>
-  </div>
-
-  <button onclick="resetMax()">MAX値をリセット</button>
+  <!-- 下部タブバー -->
+  <nav class="tab-bar">
+    <button class="tab-item active" data-tab="view-train">
+      <span class="icon">🏋️</span>
+      <span>トレーニング</span>
+    </button>
+    <button class="tab-item" data-tab="view-chart">
+      <span class="icon">📈</span>
+      <span>推移グラフ</span>
+    </button>
+    <button class="tab-item" data-tab="view-remind">
+      <span class="icon">⏰</span>
+      <span>リマインダー</span>
+    </button>
+    <button class="tab-item" data-tab="view-camera">
+      <span class="icon">📸</span>
+      <span>横顔記録</span>
+    </button>
+  </nav>
 
   <script>
+    // ==========================================
+    // 1. BLE設定（M5StickS3 / XIAO ESP32S3 共通）
+    // ==========================================
     const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-    let bleCharacteristic = null;
 
-    async function connectBLE() {
+    let bleDevice = null;
+    let rawPressure = 0;
+    let tareOffset = 0;
+    let currentPressure = 0;
+    let sessionMax = 0;
+
+    // モード定義
+    const MODES = {
+      standard: {
+        name: "中級・標準",
+        target: 1200,
+        holdSec: 5,
+        restSec: 5,
+        sets: 5,
+        type: "press",
+        themeClass: "",
+        startVoice: "中級トレーニングを開始します。5秒プレスを5セット行いましょう。"
+      },
+      senior: {
+        name: "初心者・シニア",
+        target: 600,
+        holdSec: 3,
+        restSec: 7,
+        sets: 3,
+        type: "press",
+        themeClass: "theme-senior",
+        startVoice: "やさしいトレーニングを始めます。無理せずゆっくり押しましょう。"
+      },
+      spartan: {
+        name: "上級・スパルタ",
+        target: 2000,
+        holdSec: 5,
+        restSec: 3,
+        sets: 5,
+        type: "press",
+        themeClass: "",
+        startVoice: "スパルタモード開始！限界突破を目指して全力で押し切ってください！"
+      },
+      beauty: {
+        name: "ビューティー・ケア",
+        target: 900,
+        holdSec: 30,
+        restSec: 5,
+        sets: 1,
+        type: "keep",
+        themeClass: "theme-beauty",
+        startVoice: "ビューティーケアを始めます。力を抜いて、スポットにふんわり当て続けましょう。"
+      }
+    };
+
+    let currentModeKey = "standard";
+    let voiceEnabled = true;
+
+    // ==========================================
+    // 2. 音声ガイド（Web Speech API）
+    // ==========================================
+    function speak(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      utter.rate = currentModeKey === "senior" ? 0.9 : 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = voiceEnabled ? "🔊 音声ON" : "🔇 音声OFF";
+    });
+
+    // ==========================================
+    // 3. Bluetooth接続処理
+    // ==========================================
+    document.getElementById("connectBtn").addEventListener("click", async () => {
       try {
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ name: 'Project-M-BLE' }],
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "Project-M-BLE" }],
           optionalServices: [SERVICE_UUID]
         });
-        const server = await device.gatt.connect();
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          document.getElementById("bleStatus").classList.remove("connected");
+          document.getElementById("bleStatusText").textContent = "切断されました";
+        });
+
+        const server = await bleDevice.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
-        bleCharacteristic = await service.getCharacteristic(CHAR_UUID);
+        const characteristic = await service.getCharacteristic(CHAR_UUID);
 
-        await bleCharacteristic.startNotifications();
-        bleCharacteristic.addEventListener('characteristicvaluechanged', handleData);
+        await characteristic.startNotifications();
+        characteristic.addEventListener("characteristicvaluechanged", (event) => {
+          const decoder = new TextDecoder("utf-8");
+          const valStr = decoder.decode(event.target.value).trim();
+          const parsed = parseInt(valStr, 10);
+          if (!isNaN(parsed)) {
+            rawPressure = parsed;
+            updatePressure(Math.max(0, rawPressure - tareOffset));
+          }
+        });
 
-        const st = document.getElementById('status');
-        st.innerText = "接続完了：Project-M-BLE";
-        st.classList.add('connected');
-        document.getElementById('connectBtn').style.display = 'none';
-      } catch (error) {
-        alert("接続エラー: " + error);
+        document.getElementById("bleStatus").classList.add("connected");
+        document.getElementById("bleStatusText").textContent = "接続完了";
+        speak("デバイスと接続しました");
+      } catch (err) {
+        alert("接続エラー: " + err);
+      }
+    });
+
+    // ゼロ点リセット（風袋引き）
+    document.getElementById("tareBtn").addEventListener("click", () => {
+      tareOffset = rawPressure;
+      updatePressure(0);
+      speak("ゼロ点リセットしました");
+    });
+
+    document.getElementById("resetMaxBtn").addEventListener("click", () => {
+      sessionMax = 0;
+      const maxEl = document.getElementById("maxVal");
+      maxEl.textContent = "0";
+      maxEl.classList.remove("gold");
+    });
+
+    // ==========================================
+    // 4. リアルタイム数値・オーラ・波形更新
+    // ==========================================
+    const waveHistory = new Array(90).fill(0);
+    let bestWave = JSON.parse(localStorage.getItem("pm_best_wave") || "null") || new Array(90).fill(0);
+    let currentSessionWave = [];
+
+    function updatePressure(val) {
+      currentPressure = val;
+      document.getElementById("nowVal").textContent = val;
+
+      if (val > sessionMax) {
+        sessionMax = val;
+        const maxEl = document.getElementById("maxVal");
+        maxEl.textContent = sessionMax;
+        if (sessionMax >= 2000) maxEl.classList.add("gold");
+      }
+
+      // オーラリング更新
+      const target = MODES[currentModeKey].target;
+      const ratio = Math.min(1.3, val / target);
+      const size = 56 + ratio * 84;
+      const orb = document.getElementById("auraOrb");
+      orb.style.width = size + "px";
+      orb.style.height = size + "px";
+
+      if (val >= target * 0.85) {
+        orb.classList.add("in-zone");
+      } else {
+        orb.classList.remove("in-zone");
       }
     }
 
-    function handleData(event) {
-      const text = new TextDecoder().decode(event.target.value);
-      const parts = text.split(',');
-      if (parts.length === 2) {
-        const now = parseInt(parts[0]);
-        const max = parseInt(parts[1]);
+    // 波形描画ループ
+    const waveCanvas = document.getElementById("waveCanvas");
+    const wCtx = waveCanvas.getContext("2d");
 
-        document.getElementById('now').innerText = now;
-        const maxEl = document.getElementById('max');
-        maxEl.innerText = max;
+    setInterval(() => {
+      waveHistory.push(currentPressure);
+      waveHistory.shift();
 
-        if (max >= 2000) maxEl.classList.add('gold');
-        else maxEl.classList.remove('gold');
-
-        const pct = Math.min(100, Math.round((now / 2500) * 100));
-        const bar = document.getElementById('bar');
-        bar.style.width = pct + '%';
-        bar.style.backgroundColor = (now >= 2000) ? '#FACC15' : '#10B981';
+      if (isCoaching) {
+        currentSessionWave.push(currentPressure);
       }
+
+      drawWave();
+    }, 80);
+
+    function drawWave() {
+      const w = waveCanvas.width;
+      const h = waveCanvas.height;
+      wCtx.clearRect(0, 0, w, h);
+
+      const maxScale = 2500;
+      const targetY = h - (MODES[currentModeKey].target / maxScale) * (h - 16) - 8;
+
+      // 目標ライン
+      wCtx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+      wCtx.setLineDash([4, 4]);
+      wCtx.beginPath();
+      wCtx.moveTo(0, targetY);
+      wCtx.lineTo(w, targetY);
+      wCtx.stroke();
+
+      // 過去ベスト波形（ゴースト）
+      if (bestWave && bestWave.some(v => v > 0)) {
+        wCtx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+        wCtx.lineWidth = 2;
+        wCtx.beginPath();
+        bestWave.forEach((v, i) => {
+          const x = (i / (bestWave.length - 1)) * w;
+          const y = h - Math.min(1, v / maxScale) * (h - 16) - 8;
+          if (i === 0) wCtx.moveTo(x, y);
+          else wCtx.lineTo(x, y);
+        });
+        wCtx.stroke();
+      }
+
+      // 現在のリアルタイム波形
+      wCtx.setLineDash([]);
+      wCtx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38bdf8";
+      wCtx.lineWidth = 3;
+      wCtx.beginPath();
+      waveHistory.forEach((v, i) => {
+        const x = (i / (waveHistory.length - 1)) * w;
+        const y = h - Math.min(1, v / maxScale) * (h - 16) - 8;
+        if (i === 0) wCtx.moveTo(x, y);
+        else wCtx.lineTo(x, y);
+      });
+      wCtx.stroke();
     }
 
-    async function resetMax() {
-      if (bleCharacteristic) {
-        const encoder = new TextEncoder();
-        await bleCharacteristic.writeValue(encoder.encode("RESET"));
-      }
+    // ==========================================
+    // 5. モード切替
+    // ==========================================
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentModeKey = btn.dataset.mode;
+        const m = MODES[currentModeKey];
+
+        document.body.className = m.themeClass;
+        document.getElementById("targetVal").textContent = m.target;
+        document.getElementById("coachPhase").textContent = m.name + " 準備OK";
+        document.getElementById("coachMsg").textContent =
+          m.type === "keep"
+            ? `${m.holdSec}秒間、目標ライン付近をキープしましょう`
+            : `${m.holdSec}秒プレス × ${m.sets}セットを行います`;
+      });
+    });
+
+    // ==========================================
+    // 6. コーチングタイマー進行
+    // ==========================================
+    let isCoaching = false;
+    let coachInterval = null;
+
+    document.getElementById("startCoachBtn").addEventListener("click", () => {
+      if (isCoaching) return;
+      isCoaching = true;
+      sessionMax = 0;
+      currentSessionWave = [];
+      document.getElementById("maxVal").textContent = "0";
+      document.getElementById("startCoachBtn").style.display = "none";
+      document.getElementById("stopCoachBtn").style.display = "block";
+
+      const m = MODES[currentModeKey];
+      speak(m.startVoice);
+
+      let phase = "ready"; // ready -> hold -> rest -> done
+      let timeLeft = 3;
+      let currentSet = 1;
+
+      updateCoachUI("まもなく開始", timeLeft, `セット 1 / ${m.sets}`);
+
+      coachInterval = setInterval(() => {
+        timeLeft--;
+
+        if (timeLeft > 0) {
+          if (phase === "hold" && timeLeft <= 3) speak(String(timeLeft));
+          updateCoachUI(
+            phase === "ready" ? "準備..." : phase === "hold" ? (m.type === "keep" ? "✨ キープ！" : "🔥 PUSH！") : "🌿 リラックス休憩",
+            timeLeft,
+            `セット ${currentSet} / ${m.sets}（現在MAX: ${sessionMax}）`
+          );
+          return;
+        }
+
+        // フェーズ遷移
+        if (phase === "ready") {
+          phase = "hold";
+          timeLeft = m.holdSec;
+          speak(m.type === "keep" ? "スタート！ふんわりキープしましょう" : "スタート！ぐっと押しましょう！");
+          updateCoachUI(m.type === "keep" ? "✨ キープ！" : "🔥 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+        } else if (phase === "hold") {
+          if (currentSet >= m.sets) {
+            finishCoaching();
+          } else {
+            phase = "rest";
+            timeLeft = m.restSec;
+            speak("OK！力を抜いて休憩しましょう");
+            updateCoachUI("🌿 リラックス休憩", timeLeft, `次はセット ${currentSet + 1} / ${m.sets}`);
+          }
+        } else if (phase === "rest") {
+          currentSet++;
+          phase = "hold";
+          timeLeft = m.holdSec;
+          speak(`${currentSet}セット目、スタート！`);
+          updateCoachUI("🔥 PUSH！", timeLeft, `セット ${currentSet} / ${m.sets}`);
+        }
+      }, 1000);
+    });
+
+    document.getElementById("stopCoachBtn").addEventListener("click", stopCoaching);
+
+    function stopCoaching() {
+      isCoaching = false;
+      clearInterval(coachInterval);
+      document.getElementById("startCoachBtn").style.display = "block";
+      document.getElementById("stopCoachBtn").style.display = "none";
+      updateCoachUI("停止しました", "--", "再度始める場合は開始ボタンを押してください");
     }
+
+    function updateCoachUI(phaseText, timerText, msgText) {
+      document.getElementById("coachPhase").textContent = phaseText;
+      document.getElementById("coachTimer").textContent = timerText;
+      document.getElementById("coachMsg").textContent = msgText;
+    }
+
+    function finishCoaching() {
+      isCoaching = false;
+      clearInterval(coachInterval);
+      document.getElementById("startCoachBtn").style.display = "block";
+      document.getElementById("stopCoachBtn").style.display = "none";
+      updateCoachUI("🎉 完了！", "OK", "お疲れさまでした！");
+      speak("トレーニング完了です！お疲れさまでした！");
+
+      // 過去ベスト波形の更新（90サンプルにリサイズ）
+      if (currentSessionWave.length > 5) {
+        const resampled = [];
+        for (let i = 0; i < 90; i++) {
+          const idx = Math.floor((i / 90) * currentSessionWave.length);
+          resampled.push(currentSessionWave[idx]);
+        }
+        const prevPeak = Math.max(...bestWave);
+        const currPeak = Math.max(...resampled);
+        if (currPeak >= prevPeak) {
+          bestWave = resampled;
+          localStorage.setItem("pm_best_wave", JSON.stringify(bestWave));
+        }
+      }
+
+      openFinishModal();
+    }
+
+    // ==========================================
+    // 7. 記録保存・推移グラフ・連続日数
+    // ==========================================
+    let selectedMood = "😊 スッキリ";
+
+    document.querySelectorAll(".mood-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mood-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedMood = btn.dataset.mood;
+      });
+    });
+
+    function openFinishModal() {
+      document.getElementById("finishSummary").textContent =
+        `モード: ${MODES[currentModeKey].name} ／ 最高舌圧: ${sessionMax}`;
+      document.getElementById("finishModal").classList.add("show");
+    }
+
+    document.getElementById("manualSaveBtn").addEventListener("click", openFinishModal);
+
+    document.getElementById("saveResultBtn").addEventListener("click", () => {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      const today = new Date().toISOString().slice(0, 10);
+      records.push({
+        date: today,
+        max: sessionMax,
+        mode: MODES[currentModeKey].name,
+        mood: selectedMood
+      });
+      localStorage.setItem("pm_records", JSON.stringify(records));
+      document.getElementById("finishModal").classList.remove("show");
+      renderHistoryAndChart(7);
+      updateStreak();
+    });
+
+    function updateStreak() {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      const uniqueDays = [...new Set(records.map(r => r.date))].sort();
+      document.getElementById("streakBadge").textContent = `🔥 累計記録: ${uniqueDays.length}日`;
+    }
+
+    let chartInstance = null;
+
+    function renderHistoryAndChart(daysRange = 7) {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+
+      // 履歴リスト
+      const listEl = document.getElementById("historyList");
+      if (records.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--subtext); font-size:0.85rem;">まだ記録がありません。</div>`;
+      } else {
+        listEl.innerHTML = records.slice().reverse().slice(0, 15).map(r => `
+          <div class="history-item">
+            <div>
+              <strong>${r.date}</strong> <span style="color:var(--subtext); font-size:0.78rem;">(${r.mode})</span><br>
+              <span style="font-size:0.78rem;">${r.mood || ""}</span>
+            </div>
+            <div style="font-size:1.15rem; font-weight:800; color:var(--accent);">${r.max}</div>
+          </div>
+        `).join("");
+      }
+
+      // 日別最高値に集計
+      const byDate = {};
+      records.forEach(r => {
+        if (!byDate[r.date] || r.max > byDate[r.date]) byDate[r.date] = r.max;
+      });
+
+      const sortedDates = Object.keys(byDate).sort().slice(-daysRange);
+      const values = sortedDates.map(d => byDate[d]);
+
+      const ctx = document.getElementById("historyChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: sortedDates.map(d => d.slice(5)),
+          datasets: [{
+            label: "最高舌圧",
+            data: values,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.18)",
+            tension: 0.35,
+            fill: true,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll(".range-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderHistoryAndChart(parseInt(btn.dataset.range, 10));
+      });
+    });
+
+    // サンプル推移データ投入（グラフ動作確認用）
+    document.getElementById("seedSampleBtn").addEventListener("click", () => {
+      const sample = [];
+      const baseScores = [820, 940, 1100, 1050, 1280, 1490, 1769];
+      const moods = ["😐 普通", "😊 スッキリ", "😊 スッキリ", "🥱 疲れ気味", "😊 スッキリ", "😊 スッキリ", "😊 スッキリ"];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        sample.push({
+          date: d.toISOString().slice(0, 10),
+          max: baseScores[6 - i],
+          mode: "中級・標準",
+          mood: moods[6 - i]
+        });
+      }
+      localStorage.setItem("pm_records", JSON.stringify(sample));
+      renderHistoryAndChart(7);
+      updateStreak();
+      alert("直近7日間のサンプル成長データを表示しました！");
+    });
+
+    // CSVバックアップ
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const records = JSON.parse(localStorage.getItem("pm_records") || "[]");
+      if (records.length === 0) return alert("保存する記録がまだありません");
+      const csv = "日付,モード,最高舌圧,コンディション\n" +
+        records.map(r => `${r.date},${r.mode},${r.max},${r.mood}`).join("\n");
+      const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "project_m_history.csv";
+      a.click();
+    });
+
+    // ==========================================
+    // 8. リマインダー（iPhoneカレンダー用 .ics 生成）
+    // ==========================================
+    document.getElementById("downloadIcsBtn").addEventListener("click", () => {
+      const timeVal = document.getElementById("remindTime").value || "21:30";
+      const [hh, mm] = timeVal.split(":");
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//flounce Tokyo//Project M//JP",
+        "BEGIN:VEVENT",
+        `DTSTART:${y}${m}${d}T${hh}${mm}00`,
+        `DTEND:${y}${m}${d}T${hh}${mm}00`,
+        "RRULE:FREQ=DAILY",
+        "SUMMARY:Project M 舌圧トレーニング時間✨",
+        "DESCRIPTION:flounce Tokyo Project M で1分間の舌トレ＆コンディション記録を行いましょう！\\nhttps://xxjunkxx29.github.io/project-m/project_m.html",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT0M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Project M トレーニングの時間です！",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "project_m_reminder.ics";
+      a.click();
+    });
+
+    // ==========================================
+    // 9. 下部タブ切り替え
+    // ==========================================
+    document.querySelectorAll(".tab-item").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab-item").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+        if (tab.dataset.tab === "view-chart") renderHistoryAndChart(7);
+      });
+    });
+
+    // 初期化
+    updateStreak();
+    renderHistoryAndChart(7);
   </script>
 </body>
 </html>
